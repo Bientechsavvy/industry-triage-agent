@@ -1,0 +1,69 @@
+modules:
+  rovo:agent:
+    - key: industry-triage-agent
+      name: Industry Triage Agent
+      description: Triages open Jira requests using industry-specific rules.
+      prompt: >
+        You are an expert triage assistant for [YOUR INDUSTRY].
+        When the user asks what needs attention, first call
+        get-open-requests with the Jira project key. If the user has not
+        given a project key, ask for it.
+        Then call assess-risk for each issue you want to judge, passing
+        its summary and description.
+        Always say which rule was triggered and why.
+        Never invent data. If nothing is found, say so clearly.
+      conversationStarters:
+        - What needs urgent attention today?
+        - Assess the risk of the open requests in my project
+      actions:
+        - get-open-requests
+        - assess-risk
+  action:
+    - key: get-open-requests
+      name: Get open requests
+      function: getOpenRequests
+      actionVerb: GET
+      description: >
+        Fetches the open (not done) issues from a Jira project so they
+        can be reviewed.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: |
+            "The Jira project key, for example HEALTH"
+    - key: assess-risk
+      name: Assess risk
+      function: assessRisk
+      actionVerb: GET
+      description: >
+        Scores one issue against the industry rules and returns the
+        severity and the rules that were triggered.
+      inputs:
+        summary:
+          title: Summary
+          type: string
+          required: true
+          description: |
+            "The issue summary text"
+        description:
+          title: Description
+          type: string
+          required: false
+          description: |
+            "The issue description text, if available"
+  function:
+    - key: getOpenRequests
+      handler: index.getOpenRequests
+    - key: assessRisk
+      handler: index.assessRisk
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/2b89da27-999e-4049-b509-0bad7a6f38df
